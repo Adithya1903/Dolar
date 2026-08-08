@@ -1,0 +1,21 @@
+diff --git a/node_modules/react-native-reanimated/scripts/reanimated_utils.rb b/node_modules/react-native-reanimated/scripts/reanimated_utils.rb
+index 72bdfce..f2300b6 100644
+--- a/node_modules/react-native-reanimated/scripts/reanimated_utils.rb
++++ b/node_modules/react-native-reanimated/scripts/reanimated_utils.rb
+@@ -65,7 +65,15 @@ end
+ 
+ def assert_minimal_react_native_version(config)
+   validate_react_native_version_script = File.expand_path(File.join(__dir__, 'validate-react-native-version.js'))
+-  unless system("node \"#{validate_react_native_version_script}\" #{config[:react_native_version]}")
++  cmd = "node \"#{validate_react_native_version_script}\" #{config[:react_native_version]} 2>&1"
++  # Node 24 intermittently segfaults via /bin/sh; retry on non-1 exits (segfault=139).
++  status = nil
++  4.times do
++    `#{cmd}`
++    status = $?.exitstatus
++    break if status == 0 || status == 1
++  end
++  unless status == 0
+     raise "[Reanimated] React Native version is not compatible with Reanimated"
+   end
+ end

@@ -1,0 +1,21 @@
+diff --git a/node_modules/react-native-worklets/scripts/worklets_utils.rb b/node_modules/react-native-worklets/scripts/worklets_utils.rb
+index a42a309..ed26072 100644
+--- a/node_modules/react-native-worklets/scripts/worklets_utils.rb
++++ b/node_modules/react-native-worklets/scripts/worklets_utils.rb
+@@ -56,7 +56,15 @@ end
+ 
+ def worklets_assert_minimal_react_native_version(config)
+   validate_react_native_version_script = File.expand_path(File.join(__dir__, 'validate-react-native-version.js'))
+-  unless system("node \"#{validate_react_native_version_script}\" #{config[:react_native_version]}")
++  cmd = "node \"#{validate_react_native_version_script}\" #{config[:react_native_version]} 2>&1"
++  # Node 24 intermittently segfaults via /bin/sh; retry on non-1 exits (segfault=139).
++  status = nil
++  4.times do
++    `#{cmd}`
++    status = $?.exitstatus
++    break if status == 0 || status == 1
++  end
++  unless status == 0
+     raise "[Worklets] React Native version is not compatible with Worklets"
+   end
+ end
